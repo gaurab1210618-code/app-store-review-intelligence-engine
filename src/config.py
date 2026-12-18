@@ -1,4 +1,4 @@
-# src/config.py
+﻿# src/config.py
 
 # Display name -> Google Play package ID (only the value after id= in the store URL)
 APPS = {
@@ -11,6 +11,6 @@ APPS = {
     "grammarly": "com.grammarly.android.keyboard",
 }
 
-REVIEWS_PER_APP = 300   # keep modest for a first run
+REVIEWS_PER_APP = 1000   # keep modest for a first run
 LANG = "en"
 COUNTRY = "us"
