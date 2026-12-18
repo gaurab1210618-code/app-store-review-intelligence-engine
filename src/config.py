@@ -6,7 +6,7 @@ APPS = {
     "otter_ai": "com.aisense.otter",
     "gboard": "com.google.android.inputmethod.latin",
     "superwhisper": "com.superultra.superwhisper",
-    "willow": "com.willowvoice.android",
+    "audiopen": "com.audiopen.android",
     "granola": "ai.granola",
     "grammarly": "com.grammarly.android.keyboard",
 }
