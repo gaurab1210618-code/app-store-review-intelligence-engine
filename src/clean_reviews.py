@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from langdetect import DetectorFactory, detect, LangDetectException
+from langdetect import DetectorFactory, detect_langs, LangDetectException
 
 DetectorFactory.seed = 0  # makes language detection repeatable between runs
 
@@ -59,11 +59,25 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def detect_language(text: str) -> str:
+def is_non_english(text: str) -> bool:
+    letters = [ch for ch in text if ch.isalpha()]
+    if not letters:
+        return False
+
+    # Non-Latin scripts (Chinese, Gujarati, Persian, etc.) are a clear signal
+    non_latin = sum(1 for ch in letters if ord(ch) > 0x024F)
+    if non_latin / len(letters) >= 0.5:
+        return True
+
+    # Latin-script languages: only trust the detector on longer reviews,
+    # since it misfires on short English text
+    if len(text.split()) < 8:
+        return False
     try:
-        return detect(text)
+        top = detect_langs(text)[0]
     except LangDetectException:
-        return "unknown"
+        return False
+    return top.lang != "en" and top.prob >= 0.9
 
 
 def classify(row, seen_ids, seen_texts, near_buckets) -> str | None:
@@ -77,7 +91,7 @@ def classify(row, seen_ids, seen_texts, near_buckets) -> str | None:
         return "no_letters"
     if len(norm.split()) < MIN_WORDS:
         return "too_short"
-    if detect_language(text) != "en":
+    if is_non_english(text):
         return "non_english"
     if (row["app"], norm) in seen_texts:
         return "duplicate_text"
