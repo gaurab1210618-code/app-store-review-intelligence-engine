@@ -1,13 +1,14 @@
 # src/scrape_reviews.py
 import json
-from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from datetime import datetime, timezone
+from urllib.parse import urlparse, parse_qs
 
-from google_play_scraper import Sort, reviews
-from src.config import APPS, COUNTRY, LANG, REVIEWS_PER_APP
+from google_play_scraper import reviews, Sort
 
-RAW_DIR = Path("data/raw")
+from src.config import APPS, REVIEWS_PER_APP, LANG, COUNTRY
+
+RAW_ROOT = Path("data/raw")
 
 
 def to_package_id(value: str) -> str:
@@ -29,7 +30,10 @@ def scrape_app(app_id: str, count: int) -> list[dict]:
 
 
 def main():
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    # One folder per day, e.g. data/raw/2026-12-19/
+    snapshot_date = datetime.now().astimezone().strftime("%Y-%m-%d")
+    out_dir = RAW_ROOT / snapshot_date
+    out_dir.mkdir(parents=True, exist_ok=True)
     scraped_at = datetime.now(timezone.utc).isoformat()
 
     for name, raw_id in APPS.items():
@@ -48,12 +52,14 @@ def main():
             "reviews": reviews_data,
         }
 
-        out_path = RAW_DIR / f"{name}.json"
+        out_path = out_dir / f"{name}.json"
         out_path.write_text(
             json.dumps(payload, default=str, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
         print(f"  saved {len(reviews_data)} reviews -> {out_path}")
+
+    print(f"\nSnapshot complete: {out_dir}")
 
 
 if __name__ == "__main__":
