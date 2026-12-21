@@ -24,7 +24,7 @@ A pipeline that pulls Google Play reviews for AI writing and dictation apps, cle
 
 ## Cleaning rules
 
-Reviews are dropped for: no letters, fewer than three words, non-English text, exact duplicate text, or a near-duplicate of an earlier review from the same app. Every drop is logged with its reason.
+Reviews are dropped for: no letters, fewer than three words, non-English text, or exact duplicate text. Review-ID and near-duplicate checks are also implemented, but they dropped no reviews in the 2026-12-19 snapshot. Every drop is logged with its reason.
 
 Language detection is deliberately conservative. Non-Latin scripts count as non-English. For Latin-script text, the detector is trusted only on reviews of eight words or more. This stopped the rule from discarding short English reviews, which were the majority of early false positives.
 
@@ -40,49 +40,4 @@ The taxonomy went through two revisions. The second added `ads_intrusive`, `ai_q
 - **Top themes by score (count x average severity):** reliability_crashes (465), pricing_subscription (377), transcription_accuracy (316), ux_interface (303), missing_feature (293).
 - **Score method:** score = complaint count x average severity. Count and average severity are shown next to every score, so the ranking can be checked.
 - **Canary backtest:** the rule (10 or more complaints in one theme within 7 days, at least 2x the weekly baseline) flagged Whispr Flow on five consecutive days, all in ux_interface, between Dec 14 and 18. Otter and Grammarly had too few complaints in any one theme to test.
-- **Worked example:** the Whispr Flow spike is mostly about the floating bubble overlay. The complaints describe three failure modes: the bubble disappearing or not appearing (one report on Samsung One UI 9.0 did not recover after reinstalling), its position and interference with typing, and requests for keyboard integration instead.
-
-## Validation
-
-- **transcription_accuracy:** 10 of 10 sampled labels correct.
-- **reliability_crashes severity:** 8 of 10 sampled scores judged right. One was too high, and one was debatable.
-- **Not yet validated:** the other themes and the rest of the severity scores.
-
-## Known limitations
-
-- **Labels are model-assigned.** Only two themes have been spot-checked. Hand-labelling around 100 reviews and measuring agreement with the model is the next step.
-- **Reliability is a mixed bucket.** It combines crashes with slowness. Its count overstates crash-specific impact, and the bucket should be split in a later version.
-- **Severity is skewed high on reliability.** About 75% of reliability complaints scored 3, so that theme's score mostly reflects its count.
-- **One theme per review.** A review with two complaints counts under its main one.
-- **ux_interface is broad.** It covers layout, overlays, and input problems, so a spike there can be several issues.
-- **Sampling bias.** Google Play returns recent reviews, and reviewers choose to write them. The results describe vocal users, not the whole market.
-- **Small apps are directional.** SuperWhisper, Audiopen and Granola have fewer than 50 actionable complaints each.
-- **The spike rule is a backtest, not monitoring.** It was replayed over one snapshot's timestamps. Live monitoring is designed but has not been run over time. Attributing the spike to a release is not supported, because the review text does not establish one.
-
-## Setup
-
-```
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-Create a `.env` file in the project root containing `GEMINI_API_KEY=your_key`. The file is git-ignored and must never be committed.
-
-Run the pipeline in order:
-
-```
-python -m src.scrape_reviews
-python -m src.clean_reviews
-python -m src.cluster_reviews
-python -m src.aggregate_backlog
-python -m src.canary_backtest
-streamlit run app.py
-```
-
-## Next steps
-
-1. Hand-label about 100 reviews and report agreement with the model.
-2. Split reliability into crashes and performance.
-3. Run the scraper on a schedule for several weeks, then rerun the spike rule on live snapshots.
-4. Add translation so that non-English complaints are not discarded.
+- **Worked example:** the Whispr Flow spike is mostly about the floating bubble overlay. The complaints describe three failure modes: the bubble disappearing or not appearing (one report on Samsung One UI 9.0 did not recover after reinstalling), its position and interference with
